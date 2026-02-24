@@ -12,15 +12,15 @@ function createWindow() {
 
   mainWindow = new BrowserWindow({
     width: 300,
-    height: 650,
+    height: 800,
     x: width - 320,
     y: 50,
     frame: false,
     transparent: true,
-    alwaysOnTop: true,
+    alwaysOnTop: false,
     resizable: true,
     minWidth: 300,
-    minHeight: 650,
+    minHeight: 800,
     skipTaskbar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -212,7 +212,7 @@ ipcMain.on('start-resizing', (event) => {
     const cursor = screen.getCursorScreenPoint();
     const bounds = win.getBounds();
     // const minSize = win.getMinimumSize(); // BUG: Returns current size on some transparent windows
-    const minSize = [300, 650]; // Hardcoded safety limits
+    const minSize = [300, 800]; // Hardcoded safety limits
 
     // Explicitly ignore what the window thinks its minimum is
     const newWidth = Math.max(minSize[0], Math.round(cursor.x - bounds.x));
