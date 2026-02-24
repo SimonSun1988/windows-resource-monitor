@@ -209,6 +209,21 @@ function updateStats() {
       });
     }
 
+    // Network
+    if (stats.network) {
+      const dlEl = document.getElementById('net-download');
+      const ulEl = document.getElementById('net-upload');
+      const speedEl = document.getElementById('net-speed');
+      const totalDlEl = document.getElementById('net-total-down');
+      const totalUlEl = document.getElementById('net-total-up');
+
+      if (dlEl) dlEl.innerText = formatSpeed(stats.network.downloadSpeed);
+      if (ulEl) ulEl.innerText = formatSpeed(stats.network.uploadSpeed);
+      if (speedEl) speedEl.innerText = formatSpeed(stats.network.downloadSpeed + stats.network.uploadSpeed);
+      if (totalDlEl) totalDlEl.innerText = `DL: ${formatBytes(stats.network.totalDownloaded)}`;
+      if (totalUlEl) totalUlEl.innerText = `UL: ${formatBytes(stats.network.totalUploaded)}`;
+    }
+
     // Disks
     const diskWrapper = document.getElementById('disk-wrapper');
     if (stats.disks && stats.disks.length > 0) {
@@ -270,6 +285,14 @@ function formatBytes(bytes, decimals = 1) {
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+}
+
+function formatSpeed(bytesPerSec) {
+  if (bytesPerSec < 1) return '0 B/s';
+  const k = 1024;
+  const sizes = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+  const i = Math.floor(Math.log(bytesPerSec) / Math.log(k));
+  return parseFloat((bytesPerSec / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[Math.min(i, sizes.length - 1)];
 }
 
 init();

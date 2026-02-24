@@ -17,11 +17,11 @@ function createWindow() {
     y: 50,
     frame: false,
     transparent: true,
-    alwaysOnTop: false,
+    alwaysOnTop: true,
     resizable: true,
     minWidth: 300,
     minHeight: 650,
-    skipTaskbar: false,
+    skipTaskbar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
@@ -322,7 +322,8 @@ ipcMain.handle('get-dynamic-data', async () => {
       si.cpuTemperature(),
       si.mem(),
       si.graphics(),
-      si.fsSize()
+      si.fsSize(),
+      si.networkStats()
     ];
 
     // Function to fetch NVIDIA stats asynchronously
@@ -343,6 +344,7 @@ ipcMain.handle('get-dynamic-data', async () => {
       mem,
       graphics,
       fsSize,
+      netStats,
       nvidiaOutput
     ] = await Promise.all([
       ...siPromises,
@@ -393,12 +395,32 @@ ipcMain.handle('get-dynamic-data', async () => {
       });
     }
 
+    // Network: aggregate all interfaces
+    let totalRxSec = 0;
+    let totalTxSec = 0;
+    let totalRx = 0;
+    let totalTx = 0;
+    if (netStats && netStats.length > 0) {
+      for (const iface of netStats) {
+        totalRxSec += iface.rx_sec || 0;
+        totalTxSec += iface.tx_sec || 0;
+        totalRx += iface.rx_bytes || 0;
+        totalTx += iface.tx_bytes || 0;
+      }
+    }
+
     return {
       cpuLoad: cpuLoad.currentLoad,
       cpuTemp: temp.main || temp.cores[0] || 0,
       memUsed: mem.used,
       gpus: gpus,
-      disks: fsSize
+      disks: fsSize,
+      network: {
+        downloadSpeed: totalRxSec,
+        uploadSpeed: totalTxSec,
+        totalDownloaded: totalRx,
+        totalUploaded: totalTx
+      }
     };
   } catch (error) {
     console.error("Error fetching dynamic stats:", error);
