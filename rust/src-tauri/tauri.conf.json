@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Windows Resource Monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "com.simonsun.resource-monitor",
   "build": {
     "frontendDist": "../src"
@@ -18,7 +18,9 @@
         "decorations": false,
         "transparent": true,
         "resizable": true,
-        "visible": true
+        "visible": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
       }
     ],
     "security": {

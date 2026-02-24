@@ -83,6 +83,33 @@
         <!-- GPU Logic injected here -->
       </div>
 
+      <!-- Network Card -->
+      <div class="card net-card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="M12,2C6.48,2 2,6.48 2,12C2,17.52 6.48,22 12,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 12,2M13,7H11V11H7V13H11V17H13V13H17V11H13V7Z" />
+            </svg>
+            <span class="label">NET</span>
+          </div>
+          <span class="value" id="net-speed">0 B/s</span>
+        </div>
+        <div class="net-details">
+          <div class="net-row">
+            <span class="net-direction net-down">&#9660; DL</span>
+            <span class="net-value" id="net-download">0 B/s</span>
+          </div>
+          <div class="net-row">
+            <span class="net-direction net-up">&#9650; UL</span>
+            <span class="net-value" id="net-upload">0 B/s</span>
+          </div>
+        </div>
+        <div class="sub-stat">
+          <span id="net-total-down">Total DL: 0 B</span>
+          <span class="sub-value" id="net-total-up">Total UL: 0 B</span>
+        </div>
+      </div>
+
       <!-- Disk Container: Will generate cards for each Disk -->
       <div id="disk-wrapper" class="gpu-wrapper">
         <!-- Disk Logic injected here -->

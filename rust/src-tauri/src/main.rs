@@ -3,7 +3,9 @@
 
 use serde::Serialize;
 use std::process::Command;
-use sysinfo::{Components, Disks, System};
+use std::sync::Mutex;
+use std::time::Instant;
+use sysinfo::{Components, Disks, Networks, System};
 use tauri::Manager;
 
 // Data Structures
@@ -41,12 +43,27 @@ struct DiskData {
 }
 
 #[derive(Serialize)]
+struct NetworkData {
+    downloadSpeed: f64,
+    uploadSpeed: f64,
+    totalDownloaded: u64,
+    totalUploaded: u64,
+}
+
+#[derive(Serialize)]
 struct DynamicData {
     cpuLoad: f32,
     cpuTemp: f32,
     memUsed: u64,
     gpus: Vec<DynamicGpuData>,
     disks: Vec<DiskData>,
+    network: NetworkData,
+}
+
+struct NetworkState {
+    last_received: u64,
+    last_transmitted: u64,
+    last_time: Instant,
 }
 
 // Helper Functions
@@ -207,23 +224,22 @@ fn get_static_data() -> StaticData {
 }
 
 #[tauri::command]
-fn get_dynamic_data() -> DynamicData {
+fn get_dynamic_data(net_state: tauri::State<'_, Mutex<NetworkState>>) -> DynamicData {
     let mut sys = System::new_all();
     sys.refresh_cpu();
     sys.refresh_memory();
-    
+
     // Components (Temp) handling in sysinfo 0.30
     let components = Components::new_with_refreshed_list();
-    
+
     // Disks handling in sysinfo 0.30
     let disks_list = Disks::new_with_refreshed_list();
-    
+
     let cpu_load = sys.global_cpu_info().cpu_usage();
-    
+
     // CPU Temp
     let mut cpu_temp = 0.0;
     for component in &components {
-        // Simple heuristic for CPU temp
         let label = component.label().to_lowercase();
         if label.contains("cpu") || label.contains("package") || label.contains("core") {
             let t = component.temperature();
@@ -232,13 +248,51 @@ fn get_dynamic_data() -> DynamicData {
             }
         }
     }
-    
+
     let mem_used = sys.used_memory();
-    
+
+    // Network Stats
+    let networks = Networks::new_with_refreshed_list();
+    let mut total_received: u64 = 0;
+    let mut total_transmitted: u64 = 0;
+
+    for (_name, data) in &networks {
+        total_received += data.total_received();
+        total_transmitted += data.total_transmitted();
+    }
+
+    let network = {
+        let mut state = net_state.lock().unwrap();
+        let now = Instant::now();
+        let elapsed = now.duration_since(state.last_time).as_secs_f64();
+
+        let download_speed = if elapsed > 0.0 && state.last_received > 0 {
+            (total_received.saturating_sub(state.last_received)) as f64 / elapsed
+        } else {
+            0.0
+        };
+
+        let upload_speed = if elapsed > 0.0 && state.last_transmitted > 0 {
+            (total_transmitted.saturating_sub(state.last_transmitted)) as f64 / elapsed
+        } else {
+            0.0
+        };
+
+        state.last_received = total_received;
+        state.last_transmitted = total_transmitted;
+        state.last_time = now;
+
+        NetworkData {
+            downloadSpeed: download_speed,
+            uploadSpeed: upload_speed,
+            totalDownloaded: total_received,
+            totalUploaded: total_transmitted,
+        }
+    };
+
     // Disk Stats
     let mut disks = Vec::new();
     for disk in &disks_list {
-         // Filter small disks 
          if disk.total_space() > 1024 * 1024 * 1024 {
              let used = disk.total_space() - disk.available_space();
              let use_percent = if disk.total_space() > 0 {
@@ -246,9 +300,9 @@ fn get_dynamic_data() -> DynamicData {
              } else {
                  0.0
              };
-             
+
              disks.push(DiskData {
-                 fs: disk.mount_point().to_string_lossy().to_string(), // On windows this is usually C:\ etc
+                 fs: disk.mount_point().to_string_lossy().to_string(),
                  use_percent,
                  used,
                  size: disk.total_space(),
@@ -259,15 +313,15 @@ fn get_dynamic_data() -> DynamicData {
     // NVIDIA Stats
     let nvidia_stats = get_nvidia_stats();
     let mut dynamic_gpus = Vec::new();
-    
-    if let Some(stats) = nvidia_stats {
+
+    if let Some(_stats) = nvidia_stats {
         let output = Command::new("nvidia-smi")
         .args(&[
             "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used",
             "--format=csv,noheader,nounits",
         ])
         .output();
-        
+
         if let Ok(o) = output {
              let s = String::from_utf8_lossy(&o.stdout);
              for line in s.lines() {
@@ -283,13 +337,14 @@ fn get_dynamic_data() -> DynamicData {
              }
         }
     }
-    
+
     DynamicData {
         cpuLoad: cpu_load,
         cpuTemp: cpu_temp,
         memUsed: mem_used,
         gpus: dynamic_gpus,
         disks,
+        network,
     }
 }
 
@@ -365,6 +420,11 @@ use tauri::{
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(Mutex::new(NetworkState {
+            last_received: 0,
+            last_transmitted: 0,
+            last_time: Instant::now(),
+        }))
         .setup(|app| {
             // Tray Setup
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
