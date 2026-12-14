@@ -1,48 +1,70 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<!--
+  index.html — Main DOM shell for the transparent desktop telemetry widget.
+  Keep card nesting at two boxes or fewer so layout updates stay fast.
+  透明桌面硬體監控小工具的介面結構，卡片巢狀維持兩層以內，降低排版重算成本。
+-->
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Resource Monitor</title>
   <link rel="stylesheet" href="styles.css">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+  <!--
+    Load Google Fonts asynchronously via `media="print"` so offline boot never blocks first paint.
+    以非同步方式載入 Google Fonts，避免開機離線或網路緩慢時卡住首次畫面渲染。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet"
+    media="print" onload="this.media='all'">
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap">
+  </noscript>
   <script src="renderer.js" defer></script>
 </head>
 
 <body>
-  <div class="container ">
-    <!-- Draggable Header -->
+  <div class="container">
+    <!--
+      Draggable title bar and non-draggable toolbar controls (debug drawer, startup task, opacity, system tray hide).
+      可拖曳標題列與工具列控制項（除錯面板、開機工作排程器開關、透明度滑桿、隱藏至系統匣）。
+    -->
     <div class="header">
       <div class="title">RESOURCE MONITOR</div>
       <div class="controls">
-        <!-- Debug Toggle -->
-        <div id="debugToggle" class="icon-btn" title="Toggle Debug Mode"
-          style="cursor: pointer; opacity: 0.5; margin-right: 8px;">
-          <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: var(--text-muted); display: block;">
+        <button type="button" id="debugToggle" class="icon-btn" aria-label="Toggle Debug Panel" aria-pressed="false"
+          title="Toggle Debug Logs">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
-              d="M14,12H10V10H14M14,16H10V14H14M20,8H17.19C16.74,7.22 16.12,6.55 15.37,6.04L17,4.41L15.59,3L13.42,5.17C12.96,5.06 12.49,5 12,5C11.53,5 11.05,5.06 10.59,5.17L8.41,3L7,4.41L8.62,6.04C7.88,6.55 7.26,7.22 6.81,8H4V10H6.09C6.04,10.33 6,10.66 6,11V12H4V14H6V15C6,15.34 6.04,15.67 6.09,16H4V18H6.81C7.85,19.79 9.78,21 12,21C14.22,21 16.15,19.79 17.19,18H20V16H17.91C17.96,15.67 18,15.34 18,15V14H20V12H18V11C18,10.66 17.96,10.33 17.91,10H20V8Z" />
+              d="M4,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M4,6V18H20V6H4M7.5,8.5L11.5,12L7.5,15.5L6.1,14.1L8.5,12L6.1,9.9L7.5,8.5M12.5,14H17.5V16H12.5V14Z" />
           </svg>
-        </div>
-        <label class="switch" title="Run on Startup">
-          <input type="checkbox" id="startupToggle">
-          <span class="slider round"></span>
+        </button>
+        <label class="switch" title="Launch at Startup: Off">
+          <input type="checkbox" id="startupToggle" role="switch" aria-label="Launch at Startup">
+          <span class="slider round" aria-hidden="true"></span>
         </label>
-        <input type="range" id="opacitySlider" min="10" max="100" value="90" title="Opacity">
-        <button id="closeBtn" class="close-btn">×</button>
+        <input type="range" id="opacitySlider" min="10" max="100" value="90" aria-label="Window Opacity"
+          title="Opacity: 90%">
+        <button type="button" id="closeBtn" class="close-btn" aria-label="Minimize to Tray"
+          title="Minimize to Tray">×</button>
       </div>
     </div>
 
-    <!-- Content Grid -->
+    <!--
+      Telemetry card grid: 1-column stack under 420px, responsive multi-column grid at 420px and wider.
+      硬體監控卡片網格：寬度小於 420px 時單欄排列，達 420px 以上自動切換為多欄網格。
+    -->
     <div class="stats-grid">
 
-      <!-- CPU Card -->
+      <!-- CPU load, model name, core count, and package temperature / 處理器負載、型號核心數與溫度 -->
       <div class="card cpu-card">
         <div class="card-header">
           <div class="card-header-left">
-            <svg class="icon" viewBox="0 0 24 24">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path
-                d="M4,2H20A2,2 0 0,1 22,4V20A2,2 0 0,1 20,22H4A2,2 0 0,1 2,20V4A2,2 0 0,1 4,2M6,6V10H10V12H8V14H10V16H12V14H14V16H16V14H18V12H16V10H18V8H16V6H14V8H12V6H10V8H8V6H6M6,12V14H6V12M6,16V18H10V18H6V16M12,6V6M14,6V6M16,6V6M16,10V10M16,12V12M14,12V12M12,12V12M10,12V12M10,10V10M8,10V10M8,8V8M10,8V8M12,8V8M14,8V8M16,8V8M18,6V8M18,10V12H18V12M18,14V16H18V14M18,18V18H14V18H18V18M12,18V18H10V18H12V18Z" />
+                d="M9,3V5H7A2,2 0 0,0 5,7V9H3V11H5V13H3V15H5V17A2,2 0 0,0 7,19H9V21H11V19H13V21H15V19H17A2,2 0 0,0 19,17V15H21V13H19V11H21V9H19V7A2,2 0 0,0 17,5H15V3H13V5H11V3H9M7,7H17V17H7V7M9,9V15H15V9H9Z" />
             </svg>
             <span class="label">CPU</span>
           </div>
@@ -57,13 +79,13 @@
         </div>
       </div>
 
-      <!-- RAM Card -->
+      <!-- Physical RAM usage and installed capacity / 實體記憶體使用量與總容量 -->
       <div class="card ram-card">
         <div class="card-header">
           <div class="card-header-left">
-            <svg class="icon" viewBox="0 0 24 24">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path
-                d="M2,7H4.5V17H3V8.5H2M22,7H19.5V17H21V8.5H22M15,7H9V17H15V7M5.5,7H8V17H6.5V7M16,7H18.5V17H17.5V7" />
+                d="M4,5H20A2,2 0 0,1 22,7V15A2,2 0 0,1 20,17H19V19H17V17H16V19H14V17H13V19H11V17H10V19H8V17H7V19H5V17H4A2,2 0 0,1 2,15V7A2,2 0 0,1 4,5Z M4,7V15H20V7H4Z M6,9H8V13H6V9Z M11,9H13V13H11V9Z M16,9H18V13H16V9Z" />
             </svg>
             <span class="label">RAM</span>
           </div>
@@ -78,17 +100,19 @@
         </div>
       </div>
 
-      <!-- GPU Container: Will generate cards for each GPU -->
-      <div id="gpu-wrapper" class="gpu-wrapper">
-        <!-- GPU Logic injected here -->
-      </div>
+      <!--
+        Dynamic GPU card slot (`display: contents` places each generated GPU card directly on `.stats-grid`).
+        顯示卡動態插槽（透過 `display: contents` 讓產生的顯示卡卡片直接參與外層網格排版）。
+      -->
+      <div id="gpu-wrapper" class="gpu-wrapper"></div>
 
-      <!-- Network Card -->
+      <!-- Live network throughput and cumulative transfer totals / 即時網路上下行速率與累計流量 -->
       <div class="card net-card">
         <div class="card-header">
           <div class="card-header-left">
-            <svg class="icon" viewBox="0 0 24 24">
-              <path d="M12,2C6.48,2 2,6.48 2,12C2,17.52 6.48,22 12,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 12,2M13,7H11V11H7V13H11V17H13V13H17V11H13V7Z" />
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9,4V16.17L11.59,13.59L13,15L8,20L3,15L4.41,13.59L7,16.17V4H9Z M16,4L21,9L19.59,10.41L17,7.83V20H15V7.83L12.41,10.41L11,9L16,4Z" />
             </svg>
             <span class="label">NET</span>
           </div>
@@ -110,19 +134,26 @@
         </div>
       </div>
 
-      <!-- Disk Container: Will generate cards for each Disk -->
-      <div id="disk-wrapper" class="gpu-wrapper">
-        <!-- Disk Logic injected here -->
-      </div>
+      <!--
+        Dynamic disk card slot for volumes larger than 1 GB.
+        硬碟動態插槽，僅列出容量大於 1 GB 的磁碟區。
+      -->
+      <div id="disk-wrapper" class="gpu-wrapper"></div>
 
     </div>
 
-    <!-- Resize Handle -->
-    <div class="resize-handle"></div>
+    <!--
+      Bottom-right pointer grip that delegates frameless window resizing to the main process.
+      右下角縮放控制點，透過指標擷取將無邊框視窗縮放交由主行程輪詢處理。
+    -->
+    <div class="resize-handle" title="Drag to Resize" aria-hidden="true"></div>
   </div>
 
-  <!-- Debug Panel -->
-  <div id="debug-panel" class="debug-panel">
+  <!--
+    Collapsible debug log drawer (`Esc` or `#debugToggle` hides it).
+    可收合的除錯紀錄面板（按 `Esc` 或點擊工具列按鈕即可關閉）。
+  -->
+  <div id="debug-panel" class="debug-panel" role="region" aria-label="Debug Logs">
     <div class="debug-title">DEBUG MODE</div>
     <div id="debug-content"></div>
   </div>

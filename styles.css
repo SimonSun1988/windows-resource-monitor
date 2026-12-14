@@ -1,14 +1,84 @@
+/*
+ * Stylesheet for the Windows Resource Monitor desktop widget.
+ * Defines dark-glass tokens, responsive grid tracks, control states, and compositor animations.
+ *
+ * Windows Resource Monitor 桌面監控小工具樣式表。
+ * 定義深色毛玻璃設計變數、響應式網格排版、控制項互動狀態與合成層動畫規範。
+ */
+
 :root {
-  --bg-color: rgba(15, 18, 28, 0.88);
-  --card-bg: rgba(255, 255, 255, 0.04);
-  --text-main: #e8eaf0;
-  --text-muted: #7b8394;
-  --cpu-color: #f47068;
-  --ram-color: #5cd9a8;
-  --gpu-color: #64a0ff;
-  --disk-color: #c08aff;
-  --net-color: #42c9e8;
-  --font-family: 'Outfit', sans-serif;
+  /*
+   * Surface and opacity contract with renderer.js.
+   * Keep `--surface-rgb` fixed so `--bg-opacity` changes alpha without RGB hue shifts.
+   *
+   * 與 renderer.js 共用的底色及透明度契約。
+   * 固定 `--surface-rgb` 底色數值，讓 `--bg-opacity` 調整視窗透明度時不會產生色偏。
+   */
+  --surface-rgb: 13, 17, 24;
+  --bg-opacity: 0.9;
+  --bg-color: rgba(var(--surface-rgb), var(--bg-opacity));
+
+  --card-bg: rgba(255, 255, 255, 0.035);
+  --card-bg-hover: rgba(255, 255, 255, 0.06);
+  --card-border: rgba(255, 255, 255, 0.07);
+  --card-border-hover: rgba(255, 255, 255, 0.14);
+  --track-bg: rgba(255, 255, 255, 0.08);
+
+  /*
+   * Cool neutral text hierarchy that meets WCAG contrast on dark surfaces.
+   * 冷色調中性文字層級，確保在深色底板上的閱讀對比度符合 WCAG 標準。
+   */
+  --text-main: #eef2f7;
+  --text-secondary: #b8c2d1;
+  --text-muted: #8b96a8;
+
+  /*
+   * Single UI control accent plus semantic hardware telemetry colors.
+   * Disk cards use warm gold instead of violet or lavender hues.
+   *
+   * 單一介面互動強調色與各硬體監控通道語意色。
+   * 硬碟卡片採用暖金色系，排除紫色與薰衣草色調。
+   */
+  --accent-color: #38bdf8;
+  --cpu-color: #f26d64;
+  --ram-color: #34d399;
+  --gpu-color: #58a6ff;
+  --gpu-nvidia-color: #95d638;
+  --gpu-amd-color: #f46864;
+  --gpu-intel-color: #38a8f2;
+  --net-color: #33cbe5;
+  --net-up-color: #f59e42;
+  --disk-color: #e5b54f;
+
+  /*
+   * Unified corner-radius scale across the widget frame, cards, buttons, and bars.
+   * 統一視窗外框、卡片、按鈕與進度條的圓角尺寸階層。
+   */
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+
+  /*
+   * Easing curves and short interaction durations under 250ms.
+   * 介面微互動的緩動曲線與 250ms 內的短時間回饋參數。
+   */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-in: 150ms;
+  --dur-out: 120ms;
+  --dur-press: 90ms;
+
+  /*
+   * Thin scrollbar colors for the card grid and debug log drawer.
+   * 卡片捲動區與除錯面板共用的細捲軸配色變數。
+   */
+  --scrollbar-thumb: rgba(184, 194, 209, 0.26);
+  --scrollbar-thumb-hover: rgba(238, 242, 247, 0.45);
+  --scrollbar-track: transparent;
+
+  --font-family: 'Outfit', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', ui-monospace, monospace;
 }
 
 * {
@@ -18,6 +88,10 @@
   user-select: none;
 }
 
+/*
+ * Keep `body` transparent so Electron renders rounded widget corners over the desktop.
+ * 維持 `body` 背景透明，讓無邊框 Electron 視窗在桌面上呈現圓角外框。
+ */
 body {
   font-family: var(--font-family);
   background: transparent;
@@ -28,308 +102,690 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
+/*
+ * Recompute `--bg-color` on `.container` when inline `--bg-opacity` changes.
+ * Enable `-webkit-app-region: drag` on the outer shell for window movement.
+ *
+ * 在 `.container` 本地重新計算 `--bg-color`，即時反映行內 `--bg-opacity` 變更。
+ * 外層容器啟用 `-webkit-app-region: drag` 以支援滑鼠拖曳視窗位置。
+ */
 .container {
+  --bg-color: rgba(var(--surface-rgb), var(--bg-opacity, 0.9));
   position: relative;
   width: 100%;
   height: 100%;
   background: var(--bg-color);
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  padding: 14px;
   -webkit-app-region: drag;
 }
 
-/* Header */
+/*
+ * Run the initial load entrance only when the OS allows motion.
+ * 僅在作業系統未開啟減少動態效果時，播放小工具初始載入動畫。
+ */
+@keyframes widget-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .container {
+    animation: widget-enter 240ms var(--ease-enter) both;
+  }
+}
+
+/*
+ * Draggable title bar with single-line overflow protection.
+ * `.controls` sets `no-drag` so buttons and inputs receive pointer clicks.
+ *
+ * 可拖曳標題列，具備單行省略保護避免窄視窗擠壓。
+ * `.controls` 設為 `no-drag`，確保按鈕與輸入控制項可正常接收點擊事件。
+ */
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 12px;
+  min-width: 0;
+  flex-shrink: 0;
   -webkit-app-region: drag;
+}
+
+.title {
+  font-size: 0.675rem;
+  letter-spacing: 0.055em;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 5px;
+  flex-shrink: 0;
   -webkit-app-region: no-drag;
 }
 
-/* Startup Toggle Switch */
+/*
+ * Draw an immediate 2px focus ring for keyboard navigation.
+ * Map hidden checkbox focus onto the adjacent `.slider` track.
+ *
+ * 鍵盤導覽時立即繪製 2px 焦點外框。
+ * 隱藏核取方塊的焦點狀態會映射至相鄰的 `.slider` 軌道上。
+ */
+:where(.icon-btn, .close-btn, #opacitySlider):focus-visible,
+.switch input:focus-visible + .slider {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/*
+ * Header action buttons (`#debugToggle` and `#closeBtn` minimize-to-tray action).
+ * Transition explicit properties only and avoid `transition: all`.
+ *
+ * 標題列操作按鈕（`#debugToggle` 除錯開關與 `#closeBtn` 縮小至系統匣按鈕）。
+ * 僅針對明確屬性設定轉場，不使用 `transition: all`。
+ */
+.icon-btn,
+.close-btn {
+  -webkit-app-region: no-drag;
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--dur-out) var(--ease-ui),
+    border-color var(--dur-out) var(--ease-ui),
+    color var(--dur-out) var(--ease-ui),
+    transform var(--dur-press) var(--ease-ui);
+}
+
+.icon-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  display: block;
+  flex-shrink: 0;
+}
+
+.close-btn {
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.icon-btn:hover,
+.close-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  transition-duration: var(--dur-in);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-btn:active,
+  .close-btn:active {
+    transform: translateY(1px) scale(0.96);
+  }
+}
+
+.icon-btn:active,
+.close-btn:active {
+  background-color: rgba(255, 255, 255, 0.13);
+}
+
+.debug-visible #debugToggle,
+.icon-btn[aria-pressed="true"] {
+  color: var(--accent-color);
+  background-color: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.debug-visible #debugToggle:hover,
+.icon-btn[aria-pressed="true"]:hover {
+  background-color: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+/*
+ * Windows Task Scheduler startup toggle switch.
+ * Keep the native checkbox in the DOM for keyboard and screen-reader access.
+ *
+ * Windows 工作排程器開機自動啟動切換開關。
+ * 保留原生核取方塊節點，維持鍵盤操作與螢幕報讀無障礙支援。
+ */
 .switch {
   position: relative;
-  display: inline-block;
-  width: 32px;
-  height: 18px;
-  margin-right: 5px;
+  display: inline-flex;
+  align-items: center;
+  width: 30px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
   -webkit-app-region: no-drag;
 }
 
 .switch input {
+  position: absolute;
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
 }
 
 .slider {
   position: absolute;
+  inset: 0;
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
   background-color: rgba(255, 255, 255, 0.12);
-  transition: .4s;
-  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui),
+    opacity 160ms var(--ease-ui);
 }
 
-.slider:before {
+.slider.round {
+  border-radius: var(--radius-pill);
+}
+
+.slider::before {
   position: absolute;
   content: "";
-  height: 12px;
-  width: 12px;
-  left: 3px;
-  bottom: 3px;
-  background-color: rgba(255, 255, 255, 0.5);
-  transition: .4s;
+  height: 10px;
+  width: 10px;
+  left: 2px;
+  top: 2px;
+  background-color: var(--text-secondary);
   border-radius: 50%;
+  transition:
+    transform 160ms var(--ease-ui),
+    background-color 160ms var(--ease-ui);
 }
 
-input:checked+.slider {
-  background-color: var(--gpu-color);
-  box-shadow: 0 0 8px rgba(100, 160, 255, 0.3);
+.switch:hover .slider {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-input:checked+.slider:before {
-  background-color: #fff;
+.switch input:checked + .slider {
+  background-color: #0284c7;
+  border-color: var(--accent-color);
+}
+
+.switch input:checked + .slider::before {
+  background-color: #ffffff;
   transform: translateX(14px);
 }
 
-.slider:hover {
-  background-color: rgba(255, 255, 255, 0.2);
+.switch:hover input:checked + .slider {
+  background-color: #0ea5e9;
 }
 
-input:checked+.slider:hover {
-  background-color: var(--gpu-color);
-  opacity: 0.9;
+.switch input:disabled + .slider {
+  opacity: 0.5;
+  cursor: wait;
 }
 
-.title {
-  font-size: 0.75rem;
-  letter-spacing: 2px;
-  color: var(--text-muted);
-  font-weight: 500;
-  text-transform: uppercase;
-}
-
-.close-btn {
-  -webkit-app-region: no-drag;
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 1.5rem;
-  cursor: pointer;
-  line-height: 1;
-  transition: color 0.2s;
-}
-
-.close-btn:hover {
-  color: #fff;
-}
-
-/* Opacity Slider styling */
+/*
+ * Window opacity range slider (10% to 100%) with a 24px vertical hit target.
+ * Keep WebKit and Firefox pseudo-element rules separate so neither parser drops them.
+ *
+ * 視窗透明度滑桿（10% 至 100%），提供 24px 垂直點擊感應高度。
+ * 分離 WebKit 與 Firefox 偽元素規則區塊，避免瀏覽器解析器整段略過。
+ */
 #opacitySlider {
+  --slider-track-size: 4px;
+  --slider-thumb-size: 12px;
   -webkit-appearance: none;
   appearance: none;
-  width: 60px;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 2px;
-  outline: none;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+#opacitySlider::-webkit-slider-runnable-track {
+  height: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  transition: background-color var(--dur-out) var(--ease-ui);
+}
+
+#opacitySlider:hover::-webkit-slider-runnable-track {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 #opacitySlider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 10px;
-  height: 10px;
+  appearance: none;
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  margin-top: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
   border-radius: 50%;
-  background: var(--text-muted);
-  cursor: pointer;
-  transition: background 0.2s;
+  background-color: var(--text-secondary);
+  border: 1.5px solid rgba(13, 17, 24, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition:
+    background-color var(--dur-out) var(--ease-ui),
+    transform var(--dur-press) var(--ease-ui);
 }
 
-#opacitySlider:hover::-webkit-slider-thumb {
-  background: #fff;
+#opacitySlider:hover::-webkit-slider-thumb,
+#opacitySlider:focus-visible::-webkit-slider-thumb {
+  background-color: #ffffff;
 }
 
-/* Grid & Responsiveness */
-.stats-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
+#opacitySlider:active::-webkit-slider-thumb {
+  background-color: var(--accent-color);
 }
 
-@media (min-width: 350px) {
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+@media (prefers-reduced-motion: no-preference) {
+  #opacitySlider:active::-webkit-slider-thumb {
+    transform: scale(1.12);
   }
 }
 
+#opacitySlider::-moz-range-track {
+  height: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+#opacitySlider::-moz-range-thumb {
+  width: var(--slider-thumb-size);
+  height: var(--slider-thumb-size);
+  border-radius: 50%;
+  background-color: var(--text-secondary);
+  border: 1.5px solid rgba(13, 17, 24, 0.85);
+}
+
+#opacitySlider:active::-moz-range-thumb {
+  background-color: var(--accent-color);
+}
+
+/*
+ * Scrollable metric grid.
+ * Set `no-drag` and `min-height: 0` so wheel scrolling, card hover, and tooltips work.
+ * Switch from one column at 300px to `minmax(175px, 1fr)` columns at 420px or wider.
+ *
+ * 可捲動的監控卡片網格。
+ * 設定 `no-drag` 與 `min-height: 0`，讓滾輪捲動、卡片懸停效果與原生工具提示正常運作。
+ * 300px 預設寬度為單欄堆疊，視窗達 420px 以上時切換為 `minmax(175px, 1fr)` 多欄排版。
+ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 9px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  -webkit-app-region: no-drag;
+}
+
+@media (min-width: 420px) {
+  .stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  .stats-grid,
+  .debug-panel {
+    scrollbar-width: auto;
+  }
+}
+
+.stats-grid::-webkit-scrollbar,
+.debug-panel::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.stats-grid::-webkit-scrollbar-track,
+.debug-panel::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+.stats-grid::-webkit-scrollbar-thumb,
+.debug-panel::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-pill);
+}
+
+.stats-grid::-webkit-scrollbar-thumb:hover,
+.debug-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/*
+ * Let dynamic GPU and Disk wrapper children join `.stats-grid` tracks directly.
+ * 透過 `display: contents` 讓動態產生的顯示卡與硬碟卡片直接參與 `.stats-grid` 網格軌道。
+ */
 .gpu-wrapper {
   display: contents;
 }
 
-/* High Contrast Mode */
+/*
+ * High-contrast mode for window opacity below 60%.
+ * Add dark card backings, white text, SVG drop shadows, and high-contrast controls over bright desktops.
+ *
+ * 視窗透明度低於 60% 時啟用的高對比模式。
+ * 加深卡片底色、套用純白文字、SVG 陰影與高對比控制項，確保在淺色桌布上依然清晰可讀。
+ */
 body.high-contrast {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 5px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.8);
 }
 
 body.high-contrast .label,
 body.high-contrast .value,
 body.high-contrast .close-btn,
+body.high-contrast .icon-btn:not([aria-pressed="true"]),
 body.high-contrast .title,
 body.high-contrast .sub-stat,
-body.high-contrast .sub-value {
+body.high-contrast .sub-value,
+body.high-contrast .net-value,
+body.high-contrast .net-down,
+body.high-contrast .net-up {
   color: #ffffff !important;
   font-weight: 600;
 }
 
-body.high-contrast .card {
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+/*
+ * Apply drop-shadow filters to SVG icons and header buttons because `text-shadow` ignores `<svg>`.
+ * 由於 `text-shadow` 不作用於 `<svg>`，改以 `drop-shadow` 濾鏡維持圖示與按鈕在亮底下的辨識度。
+ */
+body.high-contrast .icon,
+body.high-contrast .icon-btn svg,
+body.high-contrast .close-btn {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.95));
 }
 
-/* Cards */
+body.high-contrast.debug-visible #debugToggle,
+body.high-contrast .icon-btn[aria-pressed="true"] {
+  color: #7dd3fc !important;
+  background-color: rgba(56, 189, 248, 0.22);
+  border-color: rgba(125, 211, 252, 0.65);
+}
+
+/*
+ * Darken switch and opacity slider tracks with crisp borders and white knobs over bright desktops.
+ * 加深開關與透明度滑桿軌道，搭配清晰邊框與純白滑塊，避免在亮色桌面上融於背景。
+ */
+body.high-contrast .slider {
+  background-color: rgba(8, 11, 16, 0.72);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+body.high-contrast .slider::before {
+  background-color: #ffffff;
+}
+
+body.high-contrast #opacitySlider::-webkit-slider-runnable-track {
+  background: rgba(8, 11, 16, 0.72);
+  outline: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+body.high-contrast #opacitySlider:not(:active)::-webkit-slider-thumb {
+  background-color: #ffffff;
+}
+
+body.high-contrast #opacitySlider::-moz-range-track {
+  background: rgba(8, 11, 16, 0.72);
+  outline: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+body.high-contrast #opacitySlider:not(:active)::-moz-range-thumb {
+  background-color: #ffffff;
+}
+
+body.high-contrast .card {
+  background: rgba(8, 11, 16, 0.6);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+body.high-contrast .bar-container {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/*
+ * Metric card layout and CSS containment.
+ * `contain: layout style` isolates 2-second metric updates inside each card subtree.
+ * `tabular-nums` stops horizontal digit jitter and single-line ellipsis prevents label collisions.
+ *
+ * 監控卡片結構與 CSS 排版隔離。
+ * `contain: layout style` 將每 2 秒的數值更新限制於單張卡片子樹內，減少全域重排開銷。
+ * 等寬數字（`tabular-nums`）防止數值跳動位移，單行省略規則避免長型號擠壓右側溫度。
+ */
 .card {
   background: var(--card-bg);
-  border-radius: 10px;
-  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: 11px 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  transition: all 0.25s ease;
+  gap: 7px;
+  contain: layout style;
   min-width: 0;
-  border: 1px solid rgba(255, 255, 255, 0.03);
+  transition:
+    background-color 180ms var(--ease-ui),
+    border-color 180ms var(--ease-ui);
 }
 
 .card:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.06);
+  background: var(--card-bg-hover);
+  border-color: var(--card-border-hover);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: currentColor;
+  opacity: 0.9;
 }
 
 .label {
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
   color: var(--text-main);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .value {
-  font-weight: 300;
-  font-size: 1rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  color: var(--text-main);
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
 
 .bar-container {
   height: 5px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 3px;
+  background: var(--track-bg);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .bar-fill {
   height: 100%;
   width: 0%;
-  border-radius: 3px;
-  transition: width 0.5s cubic-bezier(0.4, 0.0, 0.2, 1), background-color 0.3s;
+  border-radius: var(--radius-pill);
+  transition:
+    width 420ms var(--ease-ui),
+    background-color 250ms var(--ease-ui);
 }
 
 .sub-stat {
   display: flex;
   justify-content: space-between;
-  font-size: 0.7rem;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  line-height: 1.25;
   color: var(--text-muted);
-  margin-top: 2px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.sub-stat > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sub-value {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
 }
 
-/* CPU */
+/*
+ * Semantic hardware channel colors for CPU, RAM, GPU vendors, Network, and Disk.
+ * Progress bars use tonal gradients without blurred neon shadows.
+ *
+ * CPU、RAM、各廠牌顯示卡、網路與硬碟的語意通道配色。
+ * 進度條使用同色系漸層填色，移除模糊霓虹外光暈。
+ */
+.cpu-card .card-header-left,
 .cpu-card .label {
   color: var(--cpu-color);
 }
 
 .cpu-card .bar-fill {
-  background: linear-gradient(90deg, var(--cpu-color), #f9a08a);
-  box-shadow: 0 0 6px rgba(244, 112, 104, 0.3);
+  background: linear-gradient(90deg, #e05850, var(--cpu-color));
 }
 
-/* RAM */
+.ram-card .card-header-left,
 .ram-card .label {
   color: var(--ram-color);
 }
 
 .ram-card .bar-fill {
-  background: linear-gradient(90deg, var(--ram-color), #8de8c8);
-  box-shadow: 0 0 6px rgba(92, 217, 168, 0.3);
+  background: linear-gradient(90deg, #10b981, var(--ram-color));
 }
 
-/* GPU Vendor Colors */
-.gpu-card[data-vendor="nvidia"] .label {
-  color: #8cc63f;
-}
-
-.gpu-card[data-vendor="nvidia"] .bar-fill {
-  background: linear-gradient(90deg, #8cc63f, #b5e070);
-  box-shadow: 0 0 6px rgba(140, 198, 63, 0.3);
-}
-
-.gpu-card[data-vendor="amd"] .label {
-  color: #f05a5a;
-}
-
-.gpu-card[data-vendor="amd"] .bar-fill {
-  background: linear-gradient(90deg, #f05a5a, #f99a9a);
-  box-shadow: 0 0 6px rgba(240, 90, 90, 0.3);
-}
-
-.gpu-card[data-vendor="intel"] .label {
-  color: #4da8e8;
-}
-
-.gpu-card[data-vendor="intel"] .bar-fill {
-  background: linear-gradient(90deg, #4da8e8, #7dd0f5);
-  box-shadow: 0 0 6px rgba(77, 168, 232, 0.3);
-}
-
-/* Default GPU */
+.gpu-card .card-header-left,
 .gpu-card .label {
   color: var(--gpu-color);
 }
 
 .gpu-card .bar-fill {
-  background: linear-gradient(90deg, var(--gpu-color), #98c0ff);
-  box-shadow: 0 0 6px rgba(100, 160, 255, 0.3);
+  background: linear-gradient(90deg, #3b82f6, var(--gpu-color));
 }
 
-/* Network Card */
+/*
+ * Match `data-vendor` attributes (`nvidia`, `amd`, `intel`) set by `renderer.js`.
+ * 對應 `renderer.js` 寫入的 `data-vendor` 屬性（`nvidia`、`amd`、`intel`）套用顯示卡廠牌色。
+ */
+.gpu-card[data-vendor="nvidia"] .card-header-left,
+.gpu-card[data-vendor="nvidia"] .label {
+  color: var(--gpu-nvidia-color);
+}
+
+.gpu-card[data-vendor="nvidia"] .bar-fill {
+  background: linear-gradient(90deg, #76b900, var(--gpu-nvidia-color));
+}
+
+.gpu-card[data-vendor="amd"] .card-header-left,
+.gpu-card[data-vendor="amd"] .label {
+  color: var(--gpu-amd-color);
+}
+
+.gpu-card[data-vendor="amd"] .bar-fill {
+  background: linear-gradient(90deg, #dc2626, var(--gpu-amd-color));
+}
+
+.gpu-card[data-vendor="intel"] .card-header-left,
+.gpu-card[data-vendor="intel"] .label {
+  color: var(--gpu-intel-color);
+}
+
+.gpu-card[data-vendor="intel"] .bar-fill {
+  background: linear-gradient(90deg, #0284c7, var(--gpu-intel-color));
+}
+
+.net-card .card-header-left,
 .net-card .label {
   color: var(--net-color);
 }
@@ -337,20 +793,23 @@ body.high-contrast .card {
 .net-details {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .net-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  gap: 8px;
+  font-size: 0.78rem;
 }
 
 .net-direction {
   font-weight: 600;
   font-size: 0.7rem;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .net-down {
@@ -358,129 +817,164 @@ body.high-contrast .card {
 }
 
 .net-up {
-  color: #f0a060;
+  color: var(--net-up-color);
 }
 
 .net-value {
+  font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   color: var(--text-main);
-  font-size: 0.85rem;
-  font-weight: 300;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-/* Icons */
-.icon {
-  width: 15px;
-  height: 15px;
-  margin-right: 6px;
-  fill: currentColor;
-  opacity: 0.7;
-}
-
-.card-header-left {
-  display: flex;
-  align-items: center;
-}
-
-/* Pulse Animation for high load > 85% */
-@keyframes pulse-red {
-  0% {
-    box-shadow: 0 0 0 0 rgba(244, 112, 104, 0.5);
-  }
-
-  70% {
-    box-shadow: 0 0 0 8px rgba(244, 112, 104, 0);
-  }
-
-  100% {
-    box-shadow: 0 0 0 0 rgba(244, 112, 104, 0);
-  }
-}
-
-.critical .bar-fill {
-  animation: pulse-red 2s infinite;
-  background: var(--cpu-color) !important;
-}
-
-/* Disk Colors */
+.disk-card .card-header-left,
 .disk-card .label {
   color: var(--disk-color);
 }
 
 .disk-card .bar-fill {
-  background: linear-gradient(90deg, var(--disk-color), #dab0ff);
-  box-shadow: 0 0 6px rgba(192, 138, 255, 0.3);
+  background: linear-gradient(90deg, #ca8a04, var(--disk-color));
 }
 
-/* Resize Handle */
+/*
+ * Critical CPU load indicator above 85%.
+ * Animate `opacity` only on the compositor thread to avoid 60fps `box-shadow` repaints.
+ * Stop bar transitions and pulse animations when `prefers-reduced-motion: reduce` matches.
+ *
+ * CPU 負載超過 85% 時的高負載警示狀態。
+ * 僅在合成層執行 `opacity` 脈動動畫，避免 60fps 的 `box-shadow` 重繪開銷。
+ * 當系統開啟減少動態效果時，停用進度條轉場與脈動動畫。
+ */
+@keyframes pulse-red {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.58;
+  }
+}
+
+.critical {
+  border-color: rgba(242, 109, 100, 0.38);
+}
+
+.critical .bar-fill {
+  background: var(--cpu-color) !important;
+  will-change: opacity;
+  animation: pulse-red 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-fill {
+    transition: none;
+  }
+
+  .critical .bar-fill {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/*
+ * Southeast corner grip for custom frameless Electron IPC window resizing.
+ * Draws a 6-dot pattern via `box-shadow` offsets on `::after` with `no-drag` pointer capture.
+ *
+ * 無邊框 Electron 視窗右下角自訂縮放控制點。
+ * 以 `::after` 的 `box-shadow` 偏移繪製 6 點握把，並設為 `no-drag` 以攔截指標拖曳事件。
+ */
 .resize-handle {
   position: absolute;
-  bottom: 0px;
-  right: 0px;
-  width: 25px;
-  height: 25px;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
   cursor: se-resize;
-  background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.3) 50%);
-  border-bottom-right-radius: 14px;
+  border-bottom-right-radius: var(--radius-lg);
   z-index: 10000;
   -webkit-app-region: no-drag;
   pointer-events: auto;
 }
 
-.resize-handle:hover {
-  background: linear-gradient(135deg, transparent 50%, rgba(66, 201, 232, 0.6) 50%);
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    -4px 0 0 rgba(255, 255, 255, 0.32),
+    -8px 0 0 rgba(255, 255, 255, 0.22),
+    0 -4px 0 rgba(255, 255, 255, 0.32),
+    -4px -4px 0 rgba(255, 255, 255, 0.26),
+    0 -8px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    background-color var(--dur-out) var(--ease-ui),
+    box-shadow var(--dur-out) var(--ease-ui);
 }
 
-/* Debug Panel */
+.resize-handle:hover::after,
+.resize-handle:active::after {
+  background-color: var(--accent-color);
+  box-shadow:
+    -4px 0 0 var(--accent-color),
+    -8px 0 0 rgba(56, 189, 248, 0.7),
+    0 -4px 0 var(--accent-color),
+    -4px -4px 0 rgba(56, 189, 248, 0.85),
+    0 -8px 0 rgba(56, 189, 248, 0.7);
+}
+
+/*
+ * Overlay debug log drawer aligned with the 14px side edges and lifted 26px above `.resize-handle`.
+ * `overflow-wrap: anywhere` wraps long IPC log lines at word boundaries first.
+ *
+ * 與外層容器左右 14px 邊距對齊的浮動除錯訊息面板，底部留出 26px 空間避開 `.resize-handle`。
+ * `overflow-wrap: anywhere` 優先於單字邊界換行，避免截斷一般英數字詞。
+ */
 .debug-panel {
   display: none;
   position: fixed;
-  bottom: 20px;
-  left: 20px;
+  bottom: 26px;
+  left: 14px;
+  right: 14px;
   width: auto;
-  min-width: 200px;
-  max-width: calc(100% - 40px);
-  height: 200px;
-  background: rgba(0, 0, 0, 0.92);
+  height: 176px;
+  background: rgba(9, 12, 18, 0.98);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--net-color);
-  font-family: monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   z-index: 8000;
   -webkit-app-region: no-drag;
   pointer-events: auto;
 }
 
-#debugToggle:hover {
-  opacity: 1 !important;
-}
-
-#debugToggle:hover svg {
-  fill: #fff !important;
-}
-
-.debug-visible #debugToggle {
-  opacity: 1 !important;
-}
-
-.debug-visible #debugToggle svg {
-  fill: var(--net-color) !important;
-}
-
 .debug-title {
-  color: #f0c060;
-  font-weight: bold;
+  color: var(--disk-color);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   margin-bottom: 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   padding-bottom: 6px;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 #debug-content {
   white-space: pre-wrap;
-  word-break: break-all;
-  line-height: 1.4;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }

@@ -1,6 +1,6 @@
 {
   "name": "windows-resource-monitor",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "",
   "main": "main.js",
   "scripts": {
@@ -11,6 +11,15 @@
   "build": {
     "appId": "com.resource.monitor",
     "productName": "ResourceMonitor",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.js",
+      "index.html",
+      "styles.css",
+      "assets/icon.png",
+      "package.json"
+    ],
     "win": {
       "target": [
         {
@@ -44,7 +53,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "devDependencies": {
     "electron": "^40.0.0",
