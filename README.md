@@ -1,6 +1,6 @@
 # Windows Resource Monitor Widget / Windows 資源監控小工具
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6.svg) ![Electron](https://img.shields.io/badge/built%20with-Electron-47848F.svg)
+![License](https://img.shields.io/badge/license-MIT-blue.svg) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6.svg) ![Electron](https://img.shields.io/badge/built%20with-Electron-47848F.svg) [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/simonsun)
 
 ![Widget Screenshot](assets/screenshot.png)
 
@@ -135,6 +135,8 @@ If this widget helps your workflow, you can buy me a coffee to support future up
 
 **[繁體中文]**
 如果這個小工具對你的日常工作有幫助，歡迎請我喝杯咖啡，支持後續維護與更新。
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/simonsun)
 
 **USDT (TRC20)**:
 ```text
